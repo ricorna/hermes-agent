@@ -1243,6 +1243,21 @@ class TestTruncateMessage:
                 "No continuation chunk reopened with language tag"
             )
 
+    def test_no_character_walk_without_a_possible_link_opener(self):
+        from gateway.platforms.base_chunking import _open_link_bracket
+
+        class Probe(str):
+            reads = 0
+
+            def __getitem__(self, key):
+                self.reads += 1
+                return super().__getitem__(key)
+
+        text = Probe("plain 😀 ](text) " * 250)
+        assert _open_link_bracket(text) == -1
+        assert text.reads == 0
+        assert _open_link_bracket(text + "[label](url") == len(text)
+
     def test_split_retreats_before_a_markdown_link(self):
         # A natural-space split can land inside a link's label
         # ("…[Mission Control issue|7](…)"), stranding half a link per chunk
